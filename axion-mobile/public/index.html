@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>AXION — Satellite Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<!-- ══════════ LOADING SCREEN ══════════ -->
+<div id="loading">
+  <div class="ld-inner">
+    <div class="ld-logo">AX<span>I</span>ON</div>
+    <div class="ld-sub">SATELLITE INTERACTIVE PLATFORM</div>
+    <div class="ld-bar-track"><div class="ld-bar-fill" id="ld-bar"></div></div>
+    <div class="ld-status" id="ld-status">Initializing systems…</div>
+  </div>
+  <div class="ld-grid"></div>
+</div>
+
+<!-- ══════════ TOP BAR ══════════ -->
+<div id="topbar">
+  <div class="tb-left">
+    <button class="tb-hamburger" id="btn-sidebar" title="Toggle Sidebar" aria-label="Toggle Sidebar">☰</button>
+    <div class="tb-logo">AX<em>I</em>ON</div>
+    <div class="tb-sep"></div>
+    <nav class="tb-tabs">
+      <button id="tab-builder" class="tab-btn active" data-tab="builder">
+        <span class="tab-icon">⬡</span> Builder
+      </button>
+      <button id="tab-store" class="tab-btn" data-tab="store">
+        <span class="tab-icon">◈</span> Game Store
+      </button>
+    </nav>
+  </div>
+  <div class="tb-right">
+    <button class="tb-btn" id="btn-vr" title="Toggle VR Split-Screen">👓 VR</button>
+    <button class="tb-btn" id="btn-gyro" title="Toggle Gyroscope">📡 GYRO</button>
+    <button class="tb-btn" id="btn-esp" title="ESP32 Panel">⚙ ESP32</button>
+    <button class="tb-btn" id="btn-fs" title="Fullscreen">⛶</button>
+    <div class="esp-status-dot" id="esp-dot" title="ESP32 status"></div>
+  </div>
+</div>
+
+<!-- ══════════ GYRO PERMISSION PROMPT (iOS) ══════════ -->
+<div id="gyro-prompt" style="display:none">
+  <div class="gyro-prompt-inner">
+    <div class="gyro-prompt-icon">📡</div>
+    <div class="gyro-prompt-title">Enable Gyroscope?</div>
+    <div class="gyro-prompt-desc">Tap Allow to use your phone's motion sensor to control the camera.</div>
+    <button class="gyro-prompt-btn" id="gyro-allow-btn">Allow Motion Access</button>
+    <button class="gyro-prompt-cancel" id="gyro-cancel-btn">Cancel</button>
+  </div>
+</div>
+
+<!-- ══════════ BUILDER VIEW ══════════ -->
+<div class="view active" id="view-builder">
+  <div id="b-viewport">
+    <canvas id="b-canvas"></canvas>
+    <canvas id="b-gizmo" width="80" height="80"></canvas>
+    <div id="b-view-label">PERSPECTIVE</div>
+    <div class="vr-divider"></div>
+    <div class="vr-badge">◉ VR MODE</div>
+    <div class="vr-eye-label vr-eye-l">LEFT EYE</div>
+    <div class="vr-eye-label vr-eye-r">RIGHT EYE</div>
+    <div id="b-status-bar">
+      <span>Blocks: <strong id="b-s-blocks">0</strong></span>
+      <span>Verts: <strong id="b-s-verts">0</strong></span>
+      <span class="b-hint desktop-only">MMB Orbit · Shift+MMB Pan · Scroll Zoom</span>
+      <span class="b-hint mobile-only">1-Finger Orbit · 2-Finger Zoom/Pan · Tap Place</span>
+    </div>
+    <div id="b-edit-badge">EDIT MODE</div>
+  </div>
+  <div id="b-sidebar-overlay" class="sidebar-overlay"></div>
+  <aside id="b-sidebar">
+    <div class="sb-header">
+      <div class="sb-logo">Builder</div>
+      <div class="sb-version">v2.0</div>
+      <button class="sb-close-btn" id="btn-sidebar-close" aria-label="Close sidebar">✕</button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Tools</div>
+      <div class="tool-grid">
+        <button class="tool-btn active" id="bt-place"  data-tool="place">🧱 Place</button>
+        <button class="tool-btn"        id="bt-remove" data-tool="remove">✕ Remove</button>
+        <button class="tool-btn"        id="bt-paint"  data-tool="paint">◈ Paint</button>
+        <button class="tool-btn"        id="bt-select" data-tool="select">◻ Select</button>
+      </div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Color Palette</div>
+      <div id="pal-wrap"></div>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Scene</div>
+      <button class="act-btn" id="btn-clear">⊘ Clear Scene</button>
+      <button class="act-btn" id="btn-demo">⊕ Load Demo</button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Camera Views</div>
+      <div class="cam-grid">
+        <button class="cam-btn" data-view="front">FRONT</button>
+        <button class="cam-btn" data-view="top">TOP</button>
+        <button class="cam-btn" data-view="right">RIGHT</button>
+        <button class="cam-btn" data-view="left">LEFT</button>
+        <button class="cam-btn" data-view="iso">ISO</button>
+        <button class="cam-btn" data-view="persp">PERSP</button>
+      </div>
+    </div>
+
+    <div class="sb-section sb-export">
+      <div class="sb-label">Export</div>
+      <button class="export-btn" id="btn-export-gltf">
+        <span class="export-icon">↓</span>
+        <span>Export GLB <small>(Blender)</small></span>
+      </button>
+      <button class="act-btn" id="btn-export-json">↓ Export JSON</button>
+    </div>
+
+    <div class="sb-section">
+      <div class="sb-label">Controls</div>
+      <div class="ctrl-list">
+        <div class="ctrl-row"><span class="ctrl-key">MMB</span>Orbit</div>
+        <div class="ctrl-row"><span class="ctrl-key">Shift+MMB</span>Pan</div>
+        <div class="ctrl-row"><span class="ctrl-key">Scroll</span>Zoom</div>
+        <div class="ctrl-row"><span class="ctrl-key">LMB</span>Place/Paint</div>
+        <div class="ctrl-row"><span class="ctrl-key">RMB</span>Remove</div>
+        <div class="ctrl-row"><span class="ctrl-key">1/3/7</span>Views</div>
+      </div>
+    </div>
+  </aside>
+</div>
+
+<!-- ══════════ GAME STORE VIEW ══════════ -->
+<div class="view" id="view-store">
+  <div id="store-bg">
+    <canvas id="store-canvas"></canvas>
+  </div>
+  <div id="store-content">
+    <div class="store-header">
+      <div class="store-title">AXION GAME STORE</div>
+      <div class="store-sub">SELECT A SATELLITE TO LAUNCH</div>
+    </div>
+    <div class="store-grid">
+
+      <div class="game-card" id="card-space" data-game="space">
+        <div class="card-orbit">
+          <div class="card-satellite">
+            <div class="sat-ring"></div>
+            <div class="sat-body">🪐</div>
+          </div>
+        </div>
+        <div class="card-info">
+          <div class="card-tag">APP 01</div>
+          <div class="card-title">Space Exploration</div>
+          <div class="card-desc">Navigate your spacecraft through the galaxy. Discover planets, dodge asteroids, and explore deep space.</div>
+          <div class="card-meta">
+            <span>Three.js 3D</span>
+            <span>WASD + Mouse</span>
+            <span>Gyro Ready</span>
+          </div>
+          <button class="card-launch">Launch Mission ▸</button>
+        </div>
+      </div>
+
+      <div class="game-card" id="card-racing" data-game="racing">
+        <div class="card-orbit">
+          <div class="card-satellite card-sat-2">
+            <div class="sat-ring"></div>
+            <div class="sat-body">🏎️</div>
+          </div>
+        </div>
+        <div class="card-info">
+          <div class="card-tag">APP 02</div>
+          <div class="card-title">Endless Racing</div>
+          <div class="card-desc">Race at hyperspeed on an infinite track. Dodge traffic, change lanes, survive as long as you can.</div>
+          <div class="card-meta">
+            <span>Three.js 3D</span>
+            <span>Arrow Keys</span>
+            <span>ESP32 Ready</span>
+          </div>
+          <button class="card-launch">Start Racing ▸</button>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ GAME OVERLAY ══════════ -->
+<div id="game-overlay">
+  <div id="game-topbar">
+    <button id="game-back-btn">← Back to Store</button>
+    <div id="game-title-bar">AXION</div>
+    <div id="game-controls-hint"></div>
+    <button id="game-vr-btn" title="Toggle VR Split-Screen">👓 VR</button>
+  </div>
+  <div id="game-container">
+    <canvas id="game-canvas"></canvas>
+    <div class="vr-divider"></div>
+    <div class="vr-badge">◉ VR MODE</div>
+    <div class="vr-eye-label vr-eye-l">LEFT EYE</div>
+    <div class="vr-eye-label vr-eye-r">RIGHT EYE</div>
+    <!-- Space HUD -->
+    <div id="hud-space" class="game-hud" style="display:none">
+      <div class="hud-top">
+        <div class="hud-stat"><span class="hud-lbl">FUEL</span><div class="hud-bar"><div class="hud-fill" id="sp-fuel"></div></div></div>
+        <div class="hud-center-info" id="sp-nearest">Deep Space</div>
+        <div class="hud-stat"><span class="hud-lbl">SPEED</span><span class="hud-val" id="sp-speed">0</span></div>
+      </div>
+      <div class="hud-crosshair"><div class="ch-dot"></div></div>
+      <div class="hud-bottom">
+        <div class="hud-coords" id="sp-coords">X:0 Y:0 Z:0</div>
+        <div class="gyro-badge" id="sp-gyro-badge">📡 GYRO ACTIVE</div>
+      </div>
+      <div class="space-start-overlay" id="sp-overlay">
+        <div class="so-logo">🪐</div>
+        <div class="so-title">Space Exploration</div>
+        <div class="so-desc">Navigate through the galaxy. Discover planets and dodge asteroids.</div>
+        <div class="so-controls">
+          <div class="desktop-only"><span class="so-key">WASD / Arrows</span> Move ship</div>
+          <div class="desktop-only"><span class="so-key">Mouse drag</span> Look around</div>
+          <div class="desktop-only"><span class="so-key">Q/E</span> Roll · <span class="so-key">Shift</span> Boost</div>
+          <div class="mobile-only"><span class="so-key">Left joystick</span> Move ship</div>
+          <div class="mobile-only"><span class="so-key">Right drag</span> Look around</div>
+          <div class="mobile-only"><span class="so-key">BOOST btn</span> Boost · GYRO steers</div>
+        </div>
+        <button class="so-btn" id="sp-start-btn">🚀 Launch</button>
+      </div>
+      <!-- Mobile touch joystick for space -->
+      <div id="touch-space-controls" style="display:none">
+        <div id="joy-left-zone" class="joy-zone">
+          <div id="joy-left-base" class="joy-base"><div id="joy-left-knob" class="joy-knob"></div></div>
+        </div>
+        <div id="joy-right-zone" class="joy-zone joy-zone-right"></div>
+        <button id="touch-boost-btn" class="touch-action-btn">⚡BOOST</button>
+      </div>
+    </div>
+    <!-- Racing HUD -->
+    <div id="hud-racing" class="game-hud" style="display:none">
+      <div class="hud-top">
+        <div class="hud-stat"><span class="hud-lbl">SCORE</span><span class="hud-val" id="rc-score">0</span></div>
+        <div class="hud-stat"><span class="hud-lbl">SPEED</span><span class="hud-val" id="rc-speed">60</span><span class="hud-unit">km/h</span></div>
+        <div class="hud-stat"><span class="hud-lbl">LEVEL</span><span class="hud-val" id="rc-level">1</span></div>
+      </div>
+      <div class="race-start-overlay" id="rc-overlay">
+        <div class="ro-title">🏎️ Endless Racing</div>
+        <div class="ro-desc">Survive as long as possible. Dodge traffic, collect speed boosts.</div>
+        <div class="ro-controls">
+          <div class="desktop-only"><span class="so-key">← →</span> Change lane · <span class="so-key">↑↓</span> Speed</div>
+          <div class="mobile-only"><span class="so-key">← →</span> Swipe or tap D-pad</div>
+          <div class="mobile-only"><span class="so-key">↑↓</span> Accelerate / Brake</div>
+        </div>
+        <button class="so-btn" id="rc-start-btn">🏁 Start Race</button>
+      </div>
+      <div class="gameover-overlay" id="rc-gameover" style="display:none">
+        <div class="go-title">GAME OVER</div>
+        <div class="go-score">Score: <strong id="rc-final-score">0</strong></div>
+        <button class="so-btn" id="rc-restart-btn">↺ Try Again</button>
+      </div>
+      <!-- Mobile D-pad for racing -->
+      <div id="touch-racing-controls" style="display:none">
+        <div class="dpad">
+          <button class="dpad-btn dpad-up"   id="dpad-up">▲</button>
+          <button class="dpad-btn dpad-left"  id="dpad-left">◀</button>
+          <button class="dpad-btn dpad-right" id="dpad-right">▶</button>
+          <button class="dpad-btn dpad-down"  id="dpad-down">▼</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ ESP32 PANEL ══════════ -->
+<div id="esp-panel">
+  <div class="ep-header">
+    <div class="ep-title">ESP32 GAUNTLET LINK</div>
+    <div id="ep-conn-dot"></div>
+    <span id="ep-status-text">DISCONNECTED</span>
+    <button class="ep-close-btn" id="ep-close">✕</button>
+  </div>
+  <div class="ep-body">
+    <div class="ep-row">
+      <input class="ep-input" id="ws-url" value="ws://192.168.1.100:81" placeholder="ws://ESP32_IP:81">
+      <button class="ep-conn-btn" id="ep-connect-btn">CONNECT</button>
+    </div>
+    <button class="ep-sim-btn" id="ep-sim-btn">▶ SIMULATE INPUT</button>
+    <div class="ep-fingers" id="ep-fingers"></div>
+    <div class="ep-gesture" id="ep-gesture">— NO INPUT —</div>
+    <div class="ep-map">
+      <div class="ep-map-title">GESTURE MAPPING</div>
+      <div class="ep-map-row"><span>✊ Fist</span><span>→ Melee / Brake</span></div>
+      <div class="ep-map-row"><span>☝ Point</span><span>→ Shoot / Accelerate</span></div>
+      <div class="ep-map-row"><span>🖐 Open</span><span>→ Shield / Boost</span></div>
+      <div class="ep-map-row"><span>✌ Peace</span><span>→ Dash / Lane Right</span></div>
+      <div class="ep-map-row"><span>👍 Thumb</span><span>→ Jump / Lane Left</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- Three.js r128 -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<!-- GLTFExporter for Three.js r128 -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/exporters/GLTFExporter.js"></script>
+
+<!-- AXION modules — load order matters -->
+<script src="/js/main.js"></script>
+<script src="/js/input.js"></script>
+<script src="/js/builder.js"></script>
+<script src="/js/store.js"></script>
+<script src="/js/games/space.js"></script>
+<script src="/js/games/racing.js"></script>
+
+</body>
+</html>

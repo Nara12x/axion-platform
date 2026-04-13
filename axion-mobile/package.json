@@ -1,0 +1,17 @@
+{
+  "name": "axion-platform",
+  "version": "2.0.0",
+  "description": "AXION — Satellite-Based Interactive Web Platform (Game Store, Builder, ESP32 support)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev":   "node server.js"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "keywords": ["three.js","game","voxel","builder","gltf","esp32","satellite"],
+  "author": "AXION Platform",
+  "license": "MIT"
+}
